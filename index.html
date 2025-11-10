@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script
+        src="https://hv-camera-web-sg.s3-ap-southeast-1.amazonaws.com/hyperverge-web-sdk@9.15.10/src/sdk.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .result-container {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .approved {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .declined {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .review {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .cancelled {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+
+<body>
+    <div>
+        <button type="button" onclick="startOnboarding()">Start Onboarding</button>
+    </div>
+
+    <div id="result" class="result-container">
+        <h3>HyperKYC Result</h3>
+        <p>Status: <span id="status"></span></p>
+        <p><strong>Transaction ID:</strong> <span id="transactionId"></span></p>
+        <p><strong>GeoIP Action:</strong> <span id="geoIPAction"></span></p>
+        <p><strong>Details:</strong>
+        <pre id="details"></pre>
+        </p>
+        <p id="errorMessage" style="color: red; display: none;"></p>
+        <p id="latestModule" style="display: none;"></p>
+    </div>
+</body>
+
+<script>
+    function startOnboarding() {
+        const accessToken = "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJhcHBJZCI6InFza3ViciIsImhhc2giOiI0NDg5MDM4MDczNTM0ZTc2NzU0ZTZiNjk3NWQ5MzVmZWNlZTM4NzM4Nzk3YzRjY2FjMWM4MjAyYjAwODYxYzAzIiwiaWF0IjoxNzYyNzc0NjM4LCJleHAiOjE3NjI4NTg2MzgsImp0aSI6IjU2OTkyOGZmLWRlOGUtNDUxZS1hNGU1LWYxNGJiYWRiYjBkYyJ9.kvJNarm8gCPPai5L7Lz71q0BHAsGDWnSrGVXSZkp3FkdifBICiS9ByARxnaxZknJxheB_rAUtoyX7xAvBWVat13txx_r8XDvs4Ngy8sgzJYd4F6LDyvOjl71MWxkX-RR0r54dCGziLt2lNoaN1KkRLOe6dZejQSw8nghP8jfbPU";
+        const workflowId = "ysec_selfie";
+        const transactionId = "hvyseclocation534";
+
+        const hyperKycConfig = new window.HyperKycConfig(accessToken, workflowId, transactionId);
+        hyperKycConfig.setUseLocation(true);
+        window.HyperKYCModule.launch(hyperKycConfig, handler);
+        // const customInputs = {
+        //     "randomOtp": "3423",
+        //     "image": "",
+        //     "source": "actual"
+        // };
+        //hyperKycConfig.setInputs(customInputs);
+
+        //const uniqueID = window.HyperKYCModule.createUniqueId();
+        //hyperKycConfig.setUniqueId(uniqueID);
+
+    }
+
+    const handler = (HyperKycResult) => {
+        const resultContainer = document.getElementById("result");
+        const statusElem = document.getElementById("status");
+        const transactionElem = document.getElementById("transactionId");
+        const detailsElem = document.getElementById("details");
+        const geoIPElem = document.getElementById("geoIPAction");
+        const errorElem = document.getElementById("errorMessage");
+        const latestModuleElem = document.getElementById("latestModule");
+
+        resultContainer.style.display = "block";
+        errorElem.style.display = "none";
+        latestModuleElem.style.display = "none";
+        resultContainer.className = "result-container"; // Reset class
+
+        const details = HyperKycResult.details || {};
+        const geoIPAction = details.geoIPAction || "N/A";
+
+        switch (HyperKycResult.status) {
+            case "user_cancelled":
+                statusElem.innerText = "User Cancelled";
+                resultContainer.classList.add("cancelled");
+                latestModuleElem.innerText = `Last module: ${HyperKycResult.latestModule}`;
+                latestModuleElem.style.display = "block";
+                break;
+
+            case "error":
+                statusElem.innerText = "Error";
+                resultContainer.classList.add("error");
+                errorElem.innerText = `Error: ${HyperKycResult.errorMessage} (Code: ${HyperKycResult.errorCode})`;
+                errorElem.style.display = "block";
+                break;
+
+            case "auto_approved":
+                statusElem.innerText = "Auto Approved";
+                resultContainer.classList.add("approved");
+                break;
+
+            case "auto_declined":
+                statusElem.innerText = "Auto Declined";
+                resultContainer.classList.add("declined");
+                break;
+
+            case "needs_review":
+                statusElem.innerText = "Needs Review";
+                resultContainer.classList.add("review");
+                break;
+
+            default:
+                statusElem.innerText = "Unknown Status";
+        }
+
+        transactionElem.innerText = HyperKycResult.transactionId || "N/A";
+        detailsElem.innerText = JSON.stringify(details, null, 2) || "N/A";
+        geoIPElem.innerText = geoIPAction;
+    };
+</script>
+
+</html>
